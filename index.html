@@ -1,6 +1,7 @@
 <!doctype html><html lang="ru"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Тренажёр ОГЭ по математике</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 :root{color-scheme:light;--bg:#fbfdff;--ink:#14285a;--line:#dde8f8;--card:#fff;--red:#c22f3d;--green:#1c7a4a}
 body{margin:0;color:var(--ink);font:18px/1.55 Georgia,serif;background:#fff}
@@ -20,6 +21,9 @@ button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(
 <p id="q"></p>
 <form id="f"><input id="a" inputmode="text" autocomplete="off" aria-label="Ваш ответ" placeholder="Ответ"><button id="go">Проверить</button></form>
 <p id="r" aria-live="polite"></p>
+<p id="left"></p>
+<div id="pay" hidden><p>7 бесплатных задач на сегодня решены. Откройте доступ без лимита:</p>
+<button type="button" id="week">Неделя за 39 ⭐</button><button type="button" id="month">Месяц за 99 ⭐ (продлевается сам)</button></div>
 <button id="next" type="button">Следующая задача</button>
 </section>
 <h2>Мои результаты</h2><div id="s"></div>
@@ -43,13 +47,40 @@ function next(){task=T[topic][1]();done=false;$('q').textContent=task[0];$('a').
 for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.k===topic)}
 for(const k in T){const b=document.createElement('button');b.textContent=T[k][0];b.dataset.k=k;b.onclick=()=>{topic=k;next()};$('nav').append(b)}
 $('next').onclick=next;
-$('f').onsubmit=e=>{e.preventDefault();if(done)return;
+const API='https://oge-api.gymanoidsng.workers.dev/api',tg=window.Telegram&&Telegram.WebApp;
+let busy=false;
+async function api(action,plan){
+const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg?tg.initData:'',action,plan})});
+if(r.status===401)throw new Error('Откройте тренажёр заново через кнопку «Решать» в боте.');
+if(!r.ok)throw new Error('Сервер не отвечает. Попробуйте ещё раз.');
+return r.json()}
+function limit(d){
+$('left').textContent=d.paid?'Без лимита до '+new Date(d.until).toLocaleDateString('ru-RU'):'Бесплатных задач сегодня: '+d.left;
+$('pay').hidden=d.paid||d.left>0}
+function fail(e){$('r').className='no';$('r').textContent=e instanceof TypeError?'Нет связи с сервером. Проверьте интернет.':e.message}
+$('f').onsubmit=async e=>{e.preventDefault();if(done||busy)return;
 const t=$('a').value.trim().replace(',','.').replace('−','-'),v=Number(t);
 if(!t||isNaN(v)){$('r').textContent='Введите число, например 0,25 или -3.';return}
-done=true;const ok=Math.abs(v-task[1])<1e-9;
-$('r').className=ok?'ok':'no';$('r').textContent=(ok?'Верно. ':'Неверно. ')+task[2];
-const s=stats[topic]||[0,0];stats[topic]=[s[0]+1,s[1]+(ok?0:1)];
-try{localStorage.setItem('oge-stats',JSON.stringify(stats))}catch(e){}show()};
+const cur=task,key=topic;busy=true;
+try{const d=await api('use');limit(d);
+if(!d.allowed){$('pay').hidden=false;return}
+if(task!==cur)return;
+done=true;const ok=Math.abs(v-cur[1])<1e-9;
+$('r').className=ok?'ok':'no';$('r').textContent=(ok?'Верно. ':'Неверно. ')+cur[2];
+const s=stats[key]||[0,0];stats[key]=[s[0]+1,s[1]+(ok?0:1)];
+try{localStorage.setItem('oge-stats',JSON.stringify(stats))}catch(e){}show()}
+catch(e){fail(e)}finally{busy=false}};
+async function buy(plan){
+try{const d=await api('buy',plan);if(!d.link)throw new Error('Не удалось создать счёт.');
+tg.openInvoice(d.link,async status=>{if(status!=='paid')return;
+$('pay').hidden=true;$('left').textContent='Оплата прошла, открываем доступ…';
+for(let i=0;i<10;i++){await new Promise(r=>setTimeout(r,1500));
+try{const u=await api('status');if(u.paid){limit(u);return}}catch(e){}}
+$('left').textContent='Оплата прошла. Если доступ не открылся, перезапустите тренажёр.'})}
+catch(e){fail(e)}}
+$('week').onclick=()=>buy('week');$('month').onclick=()=>buy('month');
+if(tg){tg.ready();tg.expand()}
+api('status').then(limit).catch(fail);
 next();show();
 {const C=['#ff3b30','#ffb800','#22b455','#2f80ed'];
 let g='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="74"><path d="M0 8Q60 34 120 8Q180 34 240 8" fill="none" stroke="#1f4d32" stroke-width="2.5"/>';
