@@ -1,0 +1,59 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тренажёр ОГЭ по математике</title>
+<style>
+:root{color-scheme:light;--bg:#fbfdff;--ink:#14285a;--line:#dde8f8;--card:#fff;--red:#c22f3d;--green:#1c7a4a}
+body{margin:0;color:var(--ink);font:18px/1.55 Georgia,serif;background:#fff}
+main{max-width:640px;margin:0 auto;padding:24px 16px}
+section{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--red);padding:20px}
+h1{font-size:1.6rem;line-height:1.25}
+button,input{font:inherit;color:inherit;background:var(--card);border:2px solid var(--ink);border-radius:4px;padding:8px 14px;margin:0 6px 8px 0}
+button{cursor:pointer}button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.ok{color:var(--green)}.no{color:var(--red)}
+.garland{height:74px;background:repeat-x left top/240px 74px;animation:glow 2.4s ease-in-out infinite alternate}
+@keyframes glow{to{filter:brightness(1.18) saturate(1.3)}}
+@media(prefers-reduced-motion:reduce){.garland{animation:none}}
+</style></head><body><div class="garland" aria-hidden="true"></div><main>
+<h1>Тренажёр ОГЭ по математике</h1>
+<nav id="nav"></nav>
+<section>
+<p id="q"></p>
+<form id="f"><input id="a" inputmode="text" autocomplete="off" aria-label="Ваш ответ" placeholder="Ответ"><button id="go">Проверить</button></form>
+<p id="r" aria-live="polite"></p>
+<button id="next" type="button">Следующая задача</button>
+</section>
+<h2>Мои результаты</h2><div id="s"></div>
+</main>
+<script>
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const sg=n=>n<0?' − '+-n:n>0?' + '+n:'';
+const T={
+eq:['Уравнения',()=>{const p=rnd(-8,8),q=p+rnd(1,7),m=-(p+q),c=p*q;
+const bx=m?(m>0?' + ':' − ')+(Math.abs(m)===1?'':Math.abs(m))+'x':'';
+return[`Решите уравнение x²${bx}${sg(c)} = 0. В ответ запишите больший корень.`,q,`Корни по теореме Виета: ${p} и ${q}. Больший корень: ${q}.`]}],
+prob:['Вероятность',()=>{const n=[20,25,40,50][rnd(0,3)],bad=rnd(2,Math.floor(n/2)),g=n-bad;
+return[`В партии ${n} лампочек, из них бракованных: ${bad}. Найдите вероятность, что случайная лампочка исправна.`,g/n,`Исправных ${n} − ${bad} = ${g}. P = ${g}/${n} = ${String(g/n).replace('.',',')}.`]}],
+pr:['Прогрессии',()=>{const a1=rnd(-10,10),d=rnd(2,9),n=rnd(6,20),r=a1+(n-1)*d;
+return[`В арифметической прогрессии первый член равен ${a1}, разность равна ${d}. Найдите член с номером ${n}.`,r,`Номер n = ${n}. Член равен первому плюс (n − 1) разностей: ${a1} + ${n-1}·${d} = ${r}.`]}]};
+const $=id=>document.getElementById(id);
+let topic='eq',task,done,stats={};
+try{stats=JSON.parse(localStorage.getItem('oge-stats'))||{}}catch(e){}
+function show(){$('s').textContent='';for(const k in T){const[n,w]=stats[k]||[0,0];const p=document.createElement('p');p.textContent=`${T[k][0]}: решено ${n}, ошибок ${w}`;$('s').append(p)}}
+function next(){task=T[topic][1]();done=false;$('q').textContent=task[0];$('a').value='';$('r').textContent='';
+for(const b of $('nav').children)b.setAttribute('aria-pressed',b.dataset.k===topic)}
+for(const k in T){const b=document.createElement('button');b.textContent=T[k][0];b.dataset.k=k;b.onclick=()=>{topic=k;next()};$('nav').append(b)}
+$('next').onclick=next;
+$('f').onsubmit=e=>{e.preventDefault();if(done)return;
+const t=$('a').value.trim().replace(',','.').replace('−','-'),v=Number(t);
+if(!t||isNaN(v)){$('r').textContent='Введите число, например 0,25 или -3.';return}
+done=true;const ok=Math.abs(v-task[1])<1e-9;
+$('r').className=ok?'ok':'no';$('r').textContent=(ok?'Верно. ':'Неверно. ')+task[2];
+const s=stats[topic]||[0,0];stats[topic]=[s[0]+1,s[1]+(ok?0:1)];
+try{localStorage.setItem('oge-stats',JSON.stringify(stats))}catch(e){}show()};
+next();show();
+{const C=['#ff3b30','#ffb800','#22b455','#2f80ed'];
+let g='<svg xmlns="http://www.w3.org/2000/svg" width="240" height="74"><path d="M0 8Q60 34 120 8Q180 34 240 8" fill="none" stroke="#1f4d32" stroke-width="2.5"/>';
+[[30,17.5,16],[90,17.5,-16],[150,17.5,12],[210,17.5,-12]].forEach(([x,y,r],i)=>{const c=C[i];
+g+=`<g transform="translate(${x} ${Math.max(y,0)}) rotate(${r})"><ellipse cy="24" rx="17" ry="22" fill="${c}" opacity=".18"/><rect x="-5" y="0" width="10" height="10" rx="2" fill="#2b3a32"/><path d="M-5 10C-14 18-10 34 0 41C10 34 14 18 5 10Z" fill="${c}"/><ellipse cx="-4" cy="20" rx="2.5" ry="6" fill="#fff" opacity=".7"/></g>`});
+document.querySelector('.garland').style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(g+'</svg>')}")`}
+</script></body></html>
